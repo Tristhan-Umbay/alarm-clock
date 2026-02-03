@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hacker Orbital Alarm - Audio Suite</title>
+    <style>
+        :root {
+            --hacker-green: #00ff88;
+            --hacker-red: #ff0040;
+            --hacker-yellow: #fffd00;
+            --bg-dark: #050505;
+            --panel-bg: rgba(15, 15, 15, 0.98);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: var(--bg-dark);
+            background-image: radial-gradient(circle at center, #111 0%, #050505 100%);
+            font-family: "Courier New", monospace;
+            color: var(--hacker-green);
+            padding: 20px;
+        }
+
+        /* Orbital Displays */
+        .clock-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .circle {
+            position: relative;
+            width: 130px;
+            height: 130px;
+        }
+
+        .circle svg { transform: rotate(-90deg); width: 130px; height: 130px; }
+        circle { fill: none; stroke-width: 6; stroke-linecap: round; }
+        .bg { stroke: #1a1a1a; }
+        .progress {
+            stroke-dasharray: 314;
+            stroke-dashoffset: 314;
+            transition: stroke-dashoffset 0.5s linear;
+        }
+
+        .label {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .label .value { font-size: 28px; font-weight: bold; }
+        .label .unit { font-size: 9px; opacity: 0.5; letter-spacing: 1px; }
+
+        /* Master Control Panel */
+        .controls {
+            background: var(--panel-bg);
+            padding: 25px;
+            border-radius: 4px;
+            border-top: 2px solid var(--hacker-green);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 360px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.9);
+            position: relative;
+        }
+
+        .input-row { display: flex; flex-direction: column; gap: 8px; }
+        label { font-size: 10px; color: #555; text-transform: uppercase; font-weight: bold; }
+
+        .time-box-wrapper {
+            display: flex;
+            align-items: center;
+            background: #000;
+            border: 1px solid #222;
+            padding: 10px;
+            border-radius: 4px;
+        }
+
+        .time-input-field { display: flex; flex-direction: column; align-items: center; flex: 1; }
+        .time-input-field input, .time-input-field select {
+            background: transparent; border: none; color: #fff;
+            font-family: inherit; font-size: 18px; width: 100%; text-align: center; outline: none;
+        }
+        .time-input-field span { font-size: 8px; color: var(--hacker-green); }
+
+        /* Audio Control Styling */
+        .audio-section {
+            border: 1px dashed #333;
+            padding: 10px;
+            border-radius: 4px;
+            background: rgba(0,0,0,0.3);
+        }
+
+        .audio-controls { display: flex; gap: 10px; margin-top: 5px; }
+        
+        select.audio-select, input#alarmMsg {
+            background: #000; border: 1px solid #333; color: var(--hacker-green);
+            padding: 8px; font-family: inherit; width: 100%; outline: none;
+        }
+
+        .custom-file-upload {
+            font-size: 10px; color: var(--hacker-yellow); cursor: pointer;
+            text-decoration: underline; display: block; margin-top: 5px;
+        }
+
+        /* Buttons */
+        .button-group { display: flex; gap: 8px; }
+        button {
+            flex: 1; padding: 12px; font-family: inherit; font-weight: bold;
+            background: transparent; color: var(--hacker-green); border: 1px solid var(--hacker-green);
+            cursor: pointer; transition: 0.2s; text-transform: uppercase;
+        }
+        button:hover { background: var(--hacker-green); color: #000; }
+        
+        .test-btn { border-color: var(--hacker-yellow); color: var(--hacker-yellow); flex: 0.4; }
+        .test-btn:hover { background: var(--hacker-yellow); color: #000; }
+
+        .stop-btn { border-color: var(--hacker-red); color: var(--hacker-red); }
+        .stop-btn:hover { background: var(--hacker-red); color: #fff; }
+
+        .status { font-size: 11px; text-align: center; color: #444; margin-top: 5px; }
+
+        .alarm-ringing { animation: glitch 0.2s infinite; border-color: var(--hacker-red); }
+        @keyframes glitch { 0% { transform: translate(0); } 20% { transform: translate(-2px, 2px); } 100% { transform: translate(0); } }
+    </style>
+</head>
+<body>
+
+<div class="clock-container">
+    <div class="circle"><svg><circle class="bg" cx="65" cy="65" r="50"/><circle id="hP" class="progress" cx="65" cy="65" r="50" stroke="#ff0040"/></svg><div class="label"><span class="value" id="hT">12</span><span class="unit">HRS</span></div></div>
+    <div class="circle"><svg><circle class="bg" cx="65" cy="65" r="50"/><circle id="mP" class="progress" cx="65" cy="65" r="50" stroke="#fffd00"/></svg><div class="label"><span class="value" id="mT">00</span><span class="unit">MIN</span></div></div>
+    <div class="circle"><svg><circle class="bg" cx="65" cy="65" r="50"/><circle id="sP" class="progress" cx="65" cy="65" r="50" stroke="#00ff88"/></svg><div class="label"><span class="value" id="sT">00</span><span class="unit">SEC</span></div></div>
+</div>
+
+<div class="controls" id="panel">
+    <div class="input-row">
+        <label>Alert Message</label>
+        <input type="text" id="alarmMsg" placeholder="WAKE UP..." maxlength="20">
+    </div>
+
+    <div class="input-row">
+        <label>Execution Time</label>
+        <div class="time-box-wrapper">
+            <div class="time-input-field"><span>HH</span><input type="number" id="alH" value="12" min="1" max="12"></div>
+            <div class="time-input-field"><span>MM</span><input type="number" id="alM" value="00" min="0" max="59"></div>
+            <div class="time-input-field"><span>MODE</span><select id="alAP"><option value="AM">AM</option><option value="PM">PM</option></select></div>
+        </div>
+    </div>
+
+    <div class="audio-section">
+        <label>Sonic Payload (Music)</label>
+        <div class="audio-controls">
+            <select id="audioSelect" class="audio-select" onchange="changeSound()">
+                <option value="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3">Classic Bell</option>
+                <option value="https://www.soundjay.com/buttons/sounds/beep-01a.mp3">Digital Beep</option>
+                <option value="https://www.soundjay.com/misc/sounds/fail-trumpet-01.mp3">The Fail</option>
+            </select>
+            <button class="test-btn" onclick="testSound()">Test</button>
+        </div>
+        <input type="file" id="customFile" accept="audio/*" style="display:none" onchange="loadCustomFile(this)">
+        <span class="custom-file-upload" onclick="document.getElementById('customFile').click()">+ Upload Custom Music</span>
+    </div>
+    
+    <div class="button-group">
+        <button onclick="setAlarm()">Set Alarm</button>
+        <button class="stop-btn" onclick="stopAlarm()">Abort</button>
+    </div>
+    <div class="status" id="status">IDLE</div>
+</div>
+
+<audio id="alarmSound" loop></audio>
+
+<script>
+    const hP = document.getElementById("hP"), mP = document.getElementById("mP"), sP = document.getElementById("sP");
+    const hT = document.getElementById("hT"), mT = document.getElementById("mT"), sT = document.getElementById("sT");
+    const alH = document.getElementById("alH"), alM = document.getElementById("alM"), alAP = document.getElementById("alAP");
+    const snd = document.getElementById("alarmSound"), stat = document.getElementById("status"), pan = document.getElementById("panel");
+
+    let targetH = null, targetM = null, active = false, triggered = false;
+
+    // Initialize sound
+    snd.src = document.getElementById("audioSelect").value;
+
+    function update() {
+        const now = new Date();
+        let h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+        const dispH = h % 12 || 12;
+
+        hT.textContent = String(dispH).padStart(2, '0');
+        mT.textContent = String(m).padStart(2, '0');
+        sT.textContent = String(s).padStart(2, '0');
+
+        const circ = 314;
+        hP.style.strokeDashoffset = circ - (circ * dispH / 12);
+        mP.style.strokeDashoffset = circ - (circ * m / 60);
+        sP.style.strokeDashoffset = circ - (circ * s / 60);
+
+        if (active && !triggered && now.getHours() === targetH && now.getMinutes() === targetM) {
+            snd.play();
+            pan.classList.add("alarm-ringing");
+            stat.textContent = ">>> " + (document.getElementById("alarmMsg").value.toUpperCase() || "ALARM") + " <<<";
+            triggered = true;
+        }
+    }
+
+    function setAlarm() {
+        let hr = parseInt(alH.value);
+        if (alAP.value === "PM" && hr < 12) hr += 12;
+        if (alAP.value === "AM" && hr === 12) hr = 0;
+        targetH = hr; targetM = parseInt(alM.value) || 0;
+        active = true; triggered = false;
+        pan.classList.remove("alarm-ringing");
+        stat.textContent = `LOCKED: ${alH.value}:${alM.value} ${alAP.value}`;
+    }
+
+    function stopAlarm() {
+        snd.pause(); snd.currentTime = 0;
+        active = false; triggered = false;
+        pan.classList.remove("alarm-ringing");
+        stat.textContent = "ABORTED";
+    }
+
+    function changeSound() {
+        snd.src = document.getElementById("audioSelect").value;
+    }
+
+    function testSound() {
+        if (snd.paused) {
+            snd.play();
+            setTimeout(() => { if(!triggered) snd.pause(); snd.currentTime = 0; }, 3000);
+        } else {
+            snd.pause(); snd.currentTime = 0;
+        }
+    }
+
+    function loadCustomFile(input) {
+        if (input.files && input.files[0]) {
+            const url = URL.createObjectURL(input.files[0]);
+            snd.src = url;
+            stat.textContent = "CUSTOM AUDIO LOADED";
+        }
+    }
+
+    setInterval(update, 1000);
+    update();
+</script>
+</body>
+</html>
